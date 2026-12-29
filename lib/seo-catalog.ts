@@ -1,3 +1,5 @@
+import type {keywordSlugs} from './seo-keywords.ts';
+
 export type SeoField = {
   id: string;
   label: string;
@@ -13,7 +15,7 @@ export type SeoTool = {
   slug: string;
   name: string;
   description: string;
-  category: 'SEO';
+  category: 'SEO' | 'Keyword' | 'Text';
   icon: string;
   example: string;
   mode: SeoMode;
@@ -21,6 +23,7 @@ export type SeoTool = {
   action: string;
   extension?: string;
   aliases?: string[];
+  guide?: {instructions: string; example: string; question: string; answer: string};
 };
 
 const field = (label: string, placeholder?: string, type?: SeoField['type']): SeoField => ({id: '', label, placeholder, type});
@@ -38,7 +41,6 @@ const paste = area('Paste your text');
 const cmp = [area('Original text'), area('Comparison text')];
 const review = [place];
 const serp = [topic, domain, choice('Market', 'IN', 'US', 'GB', 'CA', 'AU', 'DE', 'FR', 'SG', 'AE'), area('Organic result URLs in ranking order', 'https://first.example/\nhttps://second.example/')];
-const performance = [url(), choice('Device', 'mobile', 'desktop')];
 const pageReport = [optional(url()), html, optional(topic)];
 const social = [field('Title'), area('Description'), url(), optional(url('Image URL')), optional(field('Site name'))];
 const link = field('Target domain or page URL', 'https://example.com/');
@@ -54,7 +56,60 @@ const local = (slug: string, name: string, description: string, fields: SeoField
 const schema = (slug: string, name: string, description: string, fields: SeoField[]) => local(slug + '-schema-generator', name + ' Schema Generator', description, fields, 'Generate JSON-LD', 'json');
 const sources = area('Public linking pages, one URL per line', 'https://another-site.example/article');
 
+const keywordFields = {
+  sources: area('Documents separated by blank lines'),
+  phrases: area('One phrase per line'),
+  modifiers: area('One modifier per line'),
+};
+
+function keyword(slug: typeof keywordSlugs[number], name: string, description: string, fields: SeoField[],
+  instructions: string, example: string, question: string, answer: string): SeoTool {
+  return {...local(slug, name, description, fields, 'Analyze keywords'), category: 'Keyword', icon: 'Tags',
+    example, guide: {instructions, example, question, answer}};
+}
+
 export const seoTools = [
+  keyword('keyword-extraction-tool', 'Keyword Extraction Tool', 'Extract ranked one-, two- and three-word phrases from your text.', [keywordFields.sources],
+    'Paste the target document first. Add reference documents below it, leaving a blank line between documents.',
+    'Start with a draft about roof insulation and add two reference articles about related services.',
+    'What changes when I add reference documents?', 'TF-IDF gives more weight to phrases that appear in fewer supplied documents. A single document uses phrase frequency.'),
+  keyword('related-keyword-generator', 'Related Keyword Generator', 'Find recurring terms near a target phrase in text you supply.', [topic, text],
+    'Enter the target phrase and paste text containing it. Review phrases that recur in the same sentences or lines.',
+    'Enter “solar panels” and paste a product comparison to surface terms like “roof space”.',
+    'Where do the suggestions come from?', 'The tool counts phrases in source segments containing the target. The results describe that text sample.'),
+  keyword('long-tail-keyword-generator', 'Long-Tail Keyword Generator', 'Build longer keyword ideas by combining a phrase with modifiers.', [topic, optional(keywordFields.modifiers)],
+    'Enter a seed. Add one audience, use case or location modifier per line, or use the built-in modifiers.',
+    'Combine “website audit” with “for local stores” and “before migration”.',
+    'Why do the suggestions have at least three words?', 'The tool uses three words as an operational cutoff for longer phrases. The suggestions are inputs for research.'),
+  keyword('keyword-density-checker', 'Keyword Density Checker', 'Measure how often an exact phrase starts per 100 words of supplied text.', [text, topic],
+    'Paste the text and enter the phrase you want to count. Review the total word count and the phrase’s density.',
+    'Check how often “image compression” occurs in an article draft.',
+    'How is density calculated?', 'The tool divides exact phrase starts by total words, including overlapping occurrences.'),
+  keyword('keyword-frequency-checker', 'Keyword Frequency Checker', 'Count exact phrase occurrences or list the most frequent terms in a document.', [text, optional(keywordFields.phrases)],
+    'Paste a document. Add phrases to count individually, or leave the phrase list empty to see the 20 most frequent non-stop words.',
+    'Count the terms “battery life” and “charging speed” in a phone review.',
+    'Does capitalization affect the counts?', 'The tool normalizes capitalization and apostrophes. Word forms such as “battery” and “batteries” are counted individually.'),
+  keyword('keyword-clustering-tool', 'Keyword Clustering Tool', 'Group supplied keywords by overlap in meaningful words.', [keywordFields.phrases],
+    'Paste up to 200 distinct queries. Put the phrase you want as a likely group representative early in the list.',
+    'Try “wood floor repair”, “repair wood floor” and “tile installation”.',
+    'How are groups formed?', 'Each phrase joins the group with the greatest token overlap if its Jaccard similarity to that group’s first phrase reaches 0.50.'),
+  keyword('keyword-combination-generator', 'Keyword Combination Generator', 'Combine two lists of phrases into a deduplicated keyword list.', [area('One base phrase per line'), keywordFields.modifiers],
+    'Enter base phrases in the first field and modifiers in the second. Keep the product of both list sizes at 500 or less.',
+    'Combine “roof repair” and “roof replacement” with “in Pune” and “in Nashik”.',
+    'What order does the tool use?', 'It appends each modifier to each base phrase in the order supplied and removes duplicate results.'),
+  keyword('question-based-keyword-generator', 'Question-Based Keyword Generator', 'Draft question ideas from a topic using editable templates.', [topic],
+    'Enter a product, service or subject. Edit the generated questions for your audience before using them in a plan.',
+    'Use “rainwater harvesting” to draft questions about setup, cost and common mistakes.',
+    'Where do the questions originate?', 'The tool inserts the topic into general research templates.'),
+  keyword('search-intent-classifier', 'Search Intent Classifier', 'Classify explicit intent cues in English keyword phrases.', [keywordFields.phrases],
+    'Paste one query per line and review phrases with multiple cues or an undetermined result manually.',
+    'Compare “how to clean solar panels”, “buy solar panels” and “best solar panels”.',
+    'What does Mixed mean?', 'The query contains cues for more than one intent category. For example, “buy” signals a transaction and “best” signals comparison.'),
+  keyword('keyword-competition-estimator', 'Keyword Competition Estimator', 'Measure target phrase prevalence in supplied documents as a sample-level competition signal.', [topic, keywordFields.sources],
+    'Enter a keyword and paste at least two distinct documents, separated by blank lines. Use a sample relevant to your research.',
+    'Compare how many of your collected service pages mention “emergency plumber”.',
+    'What does the percentage represent?', 'It is the share of distinct supplied documents with an exact phrase occurrence. The sample defines the scope of the estimate.'),
+  {...local('character-counter', 'Character Counter', 'Count Unicode code points, visible character clusters, whitespace and UTF-8 bytes.', [text], 'Count characters'), category: 'Text' as const},
   page('meta-tag-analyzer', 'Meta Tag Analyzer', 'Inspect head metadata and detect duplicate or missing tags.'),
   page('title-tag-checker', 'Title Tag Checker', 'Check title presence, length and duplicate title elements.'),
   page('meta-description-checker', 'Meta Description Checker', 'Check description presence, length and duplicate tags.'),
@@ -84,8 +139,9 @@ export const seoTools = [
   remote('domain-availability-checker', 'Domain Availability Checker', 'Check registry RDAP for registration. Confirm purchase availability with a registrar.', [domain]),
   page('outbound-link-checker', 'Outbound Link Checker', 'List external destinations and rel attributes. Enter the page URL to classify relative links.'),
   page('link-extractor', 'Link Extractor', 'Extract HTTP links and anchor text from a page or pasted HTML.'),
-  remote('website-speed-test', 'Website Speed Test', 'Run a keyless PageSpeed Insights check or measure the main response from our server.', performance, 'Run speed test'),
-  remote('core-web-vitals-checker', 'Core Web Vitals Checker', 'Check LCP, INP and CLS using available field data or your own p75 measurements.', [...performance, optional(field('75th-percentile LCP (ms)', '2400', 'number')), optional(field('75th-percentile INP (ms)', '180', 'number')), optional(field('75th-percentile CLS', '0.08', 'number'))]),
+  remote('website-speed-test', 'Website Speed Test', 'Measure HTTP response time, redirect count and main document bytes from our server.', [url()], 'Run speed test'),
+  local('core-web-vitals-checker', 'Core Web Vitals Checker', 'Compare your p75 LCP, INP and CLS field measurements against Web Vitals thresholds.',
+    [url(), choice('Device', 'mobile', 'desktop'), optional(field('75th-percentile LCP (ms)', '2400', 'number')), optional(field('75th-percentile INP (ms)', '180', 'number')), optional(field('75th-percentile CLS', '0.08', 'number'))], 'Check measurements'),
   remote('page-size-checker', 'Page Size Checker', 'Measure the main response body and report its content type and encoding.', [url()]),
   remote('server-response-time-checker', 'Server Response Time Checker', 'Measure time to response headers from the tool server, including DNS and connection setup.', [url()]),
   remote('html-minifier', 'HTML Minifier', 'Minify HTML while retaining meaningful whitespace.', [area('HTML source')], 'Minify HTML', 'html'),

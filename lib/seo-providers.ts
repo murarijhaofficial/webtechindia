@@ -1,8 +1,7 @@
 import {domainToASCII} from 'node:url';
 import {parse as parseDomain} from 'tldts';
-import {fetchPublic, publicUrl, responseText} from './seo-http.ts';
+import {fetchPublic, responseText} from './seo-http.ts';
 import {result} from './seo-shared.ts';
-import {manualVitals, pageSpeedVitals, type PageSpeedFieldData} from './seo-vitals.ts';
 
 export function hostname(value: string, dns = false) {
   const raw = value.endsWith('.') ? value.slice(0,-1) : value;
@@ -64,56 +63,12 @@ export async function registration(slug: string, value: string) {
     nameservers: data.nameservers?.map(server => server.ldhName), entities: data.entities?.map(entity => ({handle: entity.handle, roles: entity.roles, publicIds: entity.publicIds}))}, null, 2));
 }
 
-
-type PageSpeedData = PageSpeedFieldData & {
-  lighthouseResult?: {
-    finalDisplayedUrl?: string;
-    runtimeError?: {code?: string};
-    categories?: {performance?: {score?: number | null}};
-    audits?: Record<string, {title?: string; displayValue?: string}>;
-  };
-};
-
-async function pageSpeed(url: URL, device: string): Promise<PageSpeedData> {
-  const query = new URL('https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
-  query.search = new URLSearchParams({url: url.href, strategy: device, category: 'performance'}).toString();
-  return (await providerFetch('Google PageSpeed Insights', query, {}, 38000)).json();
-}
-
-export async function speedTest(target: string, device: string) {
-  const url = publicUrl(target);
-  let note = 'The public PageSpeed Insights check did not return Lighthouse measurements.';
-  try {
-    const {lighthouseResult: lighthouse} = await pageSpeed(url, device);
-    const score = lighthouse?.categories?.performance?.score;
-    if (lighthouse && !lighthouse.runtimeError && typeof score === 'number') {
-      return result(['Google PageSpeed Insights / Lighthouse lab data (' + device + ')', 'Page: ' + (lighthouse.finalDisplayedUrl ?? url.href),
-        'Performance score: ' + Math.round(score * 100) + '/100',
-        ...['first-contentful-paint','largest-contentful-paint','speed-index','total-blocking-time','cumulative-layout-shift'].map(name => {
-          const audit = lighthouse.audits?.[name];
-          return (audit?.title ?? name) + ': ' + (audit?.displayValue ?? 'unavailable');
-        })].join('\n'));
-    }
-  } catch (error) {
-    if (error instanceof Error) note = error.message;
-  }
+export async function speedTest(target: string, fetchPage = fetchPublic) {
   const start = performance.now();
-  const {response: page, chain} = await fetchPublic(url.href);
-  return result([note, 'Main response measured from this server', 'Page: ' + page.url, 'HTTP: ' + page.status,
+  const {response: page, chain} = await fetchPage(target);
+  return result(['Main response measured from this server', 'Page: ' + page.url, 'HTTP: ' + page.status,
     'Time to final response headers: ' + page.elapsedMs + ' ms',
     'Total request and download time, including ' + (chain.length - 1) + ' redirect(s): ' + Math.round(performance.now() - start) + ' ms',
-    'Response body: ' + page.body.length + ' bytes'].join('\n'));
-}
-
-export async function coreVitals(target: string, device: string, measurements: string[]) {
-  const url = publicUrl(target);
-  if (measurements.some(value => value.trim())) return manualVitals(url.href, device, measurements);
-  try {
-    const metrics = pageSpeedVitals(await pageSpeed(url, device), device);
-    if (metrics) return metrics;
-    return result('The public PageSpeed response contains no field metrics for this page or origin. Open PageSpeed Insights to look up p75 field measurements and enter them here.');
-  } catch (error) {
-    const note = error instanceof Error ? error.message : 'Public field data is unavailable.';
-    return result(note + '\nOpen PageSpeed Insights to look up p75 field measurements and enter them here.');
-  }
+    'Response body: ' + page.body.length + ' bytes',
+    'Browser lab metrics and field measurements are unavailable in this check.'].join('\n'));
 }

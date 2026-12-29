@@ -1,6 +1,6 @@
 import {seoTools} from './seo-catalog.ts';
 
-export type Category='Image'|'Text'|'Developer'|'SEO'|'Business';
+export type Category='Image'|'Text'|'Developer'|'SEO'|'Keyword'|'Business';
 export type Tool={slug:string;name:string;category:Category;description:string;icon:string;example:string;aliases?:string[]};
 export const tools:Tool[]=[
 {slug:'image-compressor',aliases:['Image Compression Tool'],name:'Image Compressor',category:'Image',description:'Reduce image size with adjustable JPEG quality, right in your browser.',icon:'Minimize2',example:'Compress a large product photo before uploading it to your store.'},
@@ -25,7 +25,15 @@ export const tools:Tool[]=[
 {slug:'invoice-generator',name:'Invoice Generator',category:'Business',description:'Build a simple itemized invoice and print it or save as PDF.',icon:'Receipt',example:'Prepare a basic service invoice for a freelance client.'}
 ];
 tools.push(...seoTools);
-export const categories=['All','Image','Text','Developer','SEO','Business'] as const;
+export const categories=['All','Keyword','SEO','Image','Text','Developer','Business'] as const satisfies readonly ('All' | Category)[];
+export const toolCategories: Record<Category, string> = {
+  Keyword: 'Extract phrases, group related queries and analyze keyword usage in your own text.',
+  SEO: 'Inspect page metadata, redirects, links, structured data and other search visibility signals.',
+  Image: 'Resize, compress and convert raster images in your browser.',
+  Text: 'Count words and characters, change capitalization and clean up copied lists.',
+  Developer: 'Format JSON, convert timestamps and generate identifiers or digests in your browser.',
+  Business: 'Estimate GST and discounts or prepare a printable invoice.',
+};
 export const products=[
 {slug:'landing-page-kit',name:'Landing Page Starter Kit',category:'Templates',price:0,description:'A responsive single-page HTML starter with hero, services and contact sections.',file:'/downloads/landing-page.html',icon:'LayoutTemplate'},
 {slug:'seo-checklist',name:'Website SEO Checklist',category:'Resources',price:0,description:'A practical checklist for technical SEO, content and launch.',file:'/downloads/seo-checklist.txt',icon:'ListChecks'},

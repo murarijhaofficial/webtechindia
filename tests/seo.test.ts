@@ -4,7 +4,7 @@ import {seoToolBySlug, seoTools} from '../lib/seo-catalog.ts';
 import {publicAddress, publicUrl} from '../lib/seo-http.ts';
 import {runLocal} from '../lib/seo-local.ts';
 import {inspectPage, pageAnalysis} from '../lib/seo-page.ts';
-import {coreVitals, speedTest} from '../lib/seo-providers.ts';
+import {speedTest} from '../lib/seo-providers.ts';
 import {checkBacklinks} from '../lib/seo-backlinks.ts';
 import {runRemote} from '../lib/seo-server.ts';
 import {robots} from '../lib/seo-shared.ts';
@@ -13,7 +13,7 @@ const tool = (slug: string) => seoToolBySlug[slug]!;
 const local = (slug: string, fields: string[]) => runLocal(tool(slug), fields).text;
 
 test('the requested additions register distinct tool pages and support existing search aliases', () => {
-  assert.equal(seoTools.length, 83);
+  assert.equal(seoTools.length, 94);
   assert.equal(new Set(seoTools.map(item => item.slug)).size, seoTools.length);
   assert.deepEqual(tool('local-business-schema-generator').aliases, ['Local Schema Generator']);
   for (const item of seoTools) {
@@ -118,28 +118,24 @@ test('backlink checks verify supplied pages and group domains, anchor text and l
   assert.match(authority.text, /Sample backlink score: 17\/100/);
 });
 
-test('keyless PageSpeed and manual vitals preserve measurement sources and missing field values', async t => {
-  const calls: URL[] = [];
-  t.mock.method(globalThis, 'fetch', async (request: URL | string) => {
-    calls.push(new URL(request));
-    return Response.json({
-      lighthouseResult: {categories: {performance: {score: 0.91}}},
-      originLoadingExperience: {id: 'https://example.com', metrics: {
-        LARGEST_CONTENTFUL_PAINT_MS: {percentile: 2470},
-        CUMULATIVE_LAYOUT_SHIFT_SCORE: {percentile: 9}
-      }}
-    });
+test('speed reports the measured response separately from browser and field metrics', async () => {
+  const report = await speedTest('https://example.com/page', async url => {
+    assert.equal(url, 'https://example.com/page');
+    const response = {url, status: 200, statusText: 'OK', headers: {}, body: Buffer.from('sample'), elapsedMs: 73};
+    return {response, chain: [{...response, status: 301}, response]};
   });
-  assert.match((await speedTest('https://example.com/page', 'mobile')).text, /Performance score: 91\/100/);
-  const vitals = await coreVitals('https://example.com/page','mobile',['','','']);
-  assert.match(vitals.text, /origin field data/);
-  assert.match(vitals.text, /INP: unavailable/);
-  assert.match(vitals.text, /CLS: 0.09 \| Good/);
-  assert.match(vitals.text, /Insufficient data/);
-  assert.equal(calls.length, 2);
-  assert.ok(calls.every(url => !url.searchParams.has('key')));
-  const manual = await coreVitals('https://example.com/page','mobile',['2000','180','0.08']);
-  assert.match(manual.text, /supplied p75/);
-  assert.match(manual.text, /Meets all three good thresholds/);
-  assert.equal(calls.length, 2);
+  assert.match(report.text, /response headers: 73 ms/);
+  assert.match(report.text, /including 1 redirect/);
+  assert.match(report.text, /Response body: 6 bytes/);
+  assert.match(report.text, /Browser lab metrics and field measurements are unavailable/);
+});
+
+test('manual vitals preserve measurement sources and distinguish missing values from zero', () => {
+  const check = (lcp: string, inp: string, cls: string) =>
+    local('core-web-vitals-checker', ['https://example.com/page','mobile',lcp,inp,cls]);
+  assert.equal(tool('core-web-vitals-checker').mode, 'local');
+  assert.match(check('', '', ''), /Insufficient data/);
+  assert.match(check('2470', '', '0'), /INP: unavailable\nCLS: 0 \| Good/);
+  assert.match(check('2000', '180', '0.08'), /Meets all three good thresholds/);
+  assert.throws(() => check('-1', '', ''), /nonnegative/);
 });

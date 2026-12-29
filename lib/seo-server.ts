@@ -1,7 +1,7 @@
 import {certificate, fetchPublic, publicUrl, responseText, type PublicResponse} from './seo-http.ts';
 import {checkBacklinks} from './seo-backlinks.ts';
 import {inspectPage, pageAnalysis, pageScore} from './seo-page.ts';
-import {coreVitals, lookupDns, registration, speedTest} from './seo-providers.ts';
+import {lookupDns, registration, speedTest} from './seo-providers.ts';
 import {httpUrl, result, robots, words} from './seo-shared.ts';
 import type {SeoTool} from './seo-catalog.ts';
 
@@ -147,7 +147,7 @@ async function minify(slug: string, source: string) {
 }
 
 export async function runRemote(tool: SeoTool, values: string[]) {
-  const [a,b,c,d,e] = values;
+  const [a,b,c] = values;
   switch (tool.slug) {
     case 'html-minifier':
     case 'css-minifier':
@@ -187,8 +187,7 @@ export async function runRemote(tool: SeoTool, values: string[]) {
       const {page, response} = await livePage(source, undefined, signal);
       return {links: page.links, url: response.url, status: response.status};
     });
-    case 'website-speed-test': return speedTest(a,b);
-    case 'core-web-vitals-checker': return coreVitals(a,b,[c,d,e]);
+    case 'website-speed-test': return speedTest(a);
     default: {
       if (tool.mode !== 'page') throw Error('This tool does not accept a live URL.');
       const target = publicUrl(a).href;

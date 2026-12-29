@@ -248,9 +248,7 @@ export default function SeoWork({tool}: {tool: SeoTool}) {
       {ranking && <small>Paste organic result links in order, one per line. To start at a specific rank, put the position before the URL.
         {query && <> <a className="text-link" href={'https://www.google.com/search?' + query.toString()} target="_blank" rel="noreferrer">Open Google search</a></>}
       </small>}
-      {vitals && <small>Leave the p75 fields empty for a public field-data lookup, or enter the values shown under real-user experience in
-        {' '}<a className="text-link" href="https://pagespeed.web.dev/" target="_blank" rel="noreferrer">PageSpeed Insights</a>.
-      </small>}
+      {vitals && <small>Enter real-user 75th-percentile measurements for the selected device. Empty measurements are marked unavailable.</small>}
       {tool.mode === 'image' && <small>Images are center-cropped to fill the selected size. Animated files export as a still image.</small>}
       <div className="controls">
         <button className="button primary" type="submit" disabled={busy}>{busy ? 'Working…' : tool.action}</button>

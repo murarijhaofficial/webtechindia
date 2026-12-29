@@ -27,9 +27,27 @@ export default async function Page({params}: {params: Promise<{slug: string}>}) 
   const index = category.findIndex(item => item.slug === slug);
   const related = seo ? [...category.slice(index + 1, index + 5), ...category.slice(Math.max(0,index - 4), index)].slice(0,4)
     : category.filter(item => item.slug !== slug).slice(0,4);
+  const origin = 'https://webtechindia.online';
+  const categoryPath = '/tools/category/' + tool.category.toLowerCase();
+  const toolPath = '/tools/' + tool.slug;
+  const data = {
+    '@context': 'https://schema.org',
+    '@graph': [{
+      '@type': 'WebApplication', name: tool.name, description: tool.description, url: origin + toolPath,
+      isAccessibleForFree: true, applicationCategory: 'UtilitiesApplication',
+    }, {
+      '@type': 'BreadcrumbList',
+      itemListElement: [['Home', '/'], ['Tools', '/tools'], [tool.category, categoryPath], [tool.name, toolPath]]
+        .map(([name, path], index) => ({'@type': 'ListItem', name, position: index + 1, item: origin + path})),
+    }],
+  };
   return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(data).replace(/</g, '\\u003c')}}/>
     <div className="page-head"><div className="container">
-      <div className="breadcrumb"><Link href="/">Home</Link><ChevronRight size={13}/><Link href="/tools">Tools</Link><ChevronRight size={13}/>{tool.category}</div>
+      <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><ChevronRight size={13} aria-hidden/>
+        <Link href="/tools">Tools</Link><ChevronRight size={13} aria-hidden/>
+        <Link href={categoryPath}>{tool.category}</Link><ChevronRight size={13} aria-hidden/>
+        <span aria-current="page">{tool.name}</span></nav>
       <h1>{tool.name}</h1><p>{tool.description}</p>
     </div></div>
     <section className="container section">
@@ -46,6 +64,11 @@ export default async function Page({params}: {params: Promise<{slug: string}>}) 
           <Link href="/tools">Browse all tools →</Link>
         </aside>
       </div>
+      {seo?.guide && <div className="prose mt-8">
+        <h2>How to use {tool.name}</h2><p>{seo.guide.instructions}</p>
+        <h2>Example</h2><p>{seo.guide.example}</p>
+        <h2>{seo.guide.question}</h2><p>{seo.guide.answer}</p>
+      </div>}
       {!seo && <div className="prose mt-8">
         <h2>What can I use this for?</h2><p>{tool.example}</p>
         <h2>How to use {tool.name}</h2><p>Enter the required input or select your image, choose any options, and process it. Review the result and use the available copy, download or print option.</p>

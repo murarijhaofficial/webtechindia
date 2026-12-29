@@ -21,9 +21,9 @@ npm start
 Public tool pages and local utilities work without environment variables. For account and contact features, follow the Neon setup below. If you open the app at a different hostname or port, match that address in `APP_ORIGIN`.
 
 ## What's included
-- Homepage, searchable/filterable catalog, 103 individual metadata-enabled tool pages, mobile navigation, sitemap and robots.
+- Homepage, searchable/filterable catalog, 114 individual metadata-enabled tool pages and six category pages, mobile navigation, sitemap and robots.
 - 4 image tools (compression, resize, WebP, PNG); 3 text tools (word counter, case conversion, cleanup); 3 SEO tools (slug, metadata, UTM); 7 developer tools (JSON, Base64, URL encoding, password, UUID, SHA-256, timestamps); 3 business tools (GST estimate, discount, print-to-PDF invoice).
-- 83 additional SEO tools for on-page analysis, crawling, performance, content, schema, local SEO, social previews and ranking.
+- 94 additional tools for keyword research, on-page analysis, technical checks, performance, content, schema, local SEO, social previews and ranking. See the [tool manifest](TOOL_MANIFEST.md).
 - Three original free resources with real downloads, one clearly disabled planned paid listing, pricing, four service landing pages, contact enquiry, privacy and terms starter pages.
 - Neon schema, email/password auth using salted scrypt hashes, opaque hashed server sessions, fixed-window SQL rate limiting, admin-only read-only dashboards, and enquiry persistence.
 - Razorpay **test mode** server order creation and signed capture-webhook scaffolding. No live keys, recurring billing, paid fulfillment, client checkout UI, payment links or purchase capability is enabled.
@@ -31,8 +31,9 @@ Public tool pages and local utilities work without environment variables. For ac
 ## Live SEO data
 
 - Every SEO tool works without an API key. The backlink tools verify up to ten public source URLs you provide. The authority scores measure the supplied samples, using referring domains, link attributes and linking pages. The ranking tools read organic result URLs you paste in order.
-- Website Speed Test tries the public PageSpeed Insights API and measures the main response from the app server when Lighthouse is unavailable. Core Web Vitals Checker uses public PageSpeed field metrics when available and also accepts p75 measurements you enter.
+- Website Speed Test measures HTTP timing, redirects and the main response body from the app server. Core Web Vitals Checker compares user-supplied p75 field measurements with the published thresholds in the browser. Browser lab metrics are pending an isolated worker.
 - URL checks use public HTTP or HTTPS targets, follow up to five redirects, and cap response bodies at 2 MiB. Broken-link checks sample up to ten same-host destinations per run. The site audit checks one page plus its crawler signals. The plagiarism tool compares supplied text and sources, and the profile audit uses a self-audit checklist.
+- Keyword analysis runs locally on supplied text. The competition estimator reports exact phrase prevalence across the supplied documents. Search volume, CPC and market-wide rankings are unavailable from this sample.
 - Ranking snapshots and citation lists are saved in browser storage. Technical outputs such as XML, JSON-LD, CSV and Markdown are downloadable.
 
 ## Optional Neon configuration
@@ -85,11 +86,8 @@ Browser processing avoids paid compute and file storage for most utility use. PN
 ## File layout
 app/ routes, metadata and API endpoints; components/ responsive UI and tools; lib/ catalog, logic, server and payment helpers; db/ schema; public/downloads/ free assets; tests/ unit tests. All source is included; dependencies are installed separately with npm ci.
 
-## Verification record
-- Production Next.js build completed successfully (40 generated static pages).
-- TypeScript type-check and nine automated unit tests passed.
-- HTTP smoke checks passed for 38 public routes and downloads, signed-out admin access, and unconfigured API responses.
-- Chrome smoke checks exercised all 20 tools, three marketplace downloads, and mobile navigation. To repeat them, install `playwright` and `pillow` with pip, run `python -m playwright install chromium`, start the application, then run `python tests/browser_smoke.py`. Set `WTI_TEST_URL` if using another local address or `CHROMIUM_PATH` to use an existing Chromium-based browser.
-- Live Neon and Razorpay test-mode integration checks require credentials.
-#   w e b t e c h i n d i a  
- 
+## Verification
+
+Run `npm test`, `npm run typecheck` and `npm run build` with Node 24. For the Playwright smoke suite, install `playwright` and `pillow` with pip, run `python -m playwright install chromium`, start the app, then run `python tests/browser_smoke.py`. Set `WTI_TEST_URL` to use another local address or `CHROMIUM_PATH` to use an installed Chromium-based browser.
+
+[Implementation progress and test results](PROGRESS.md) ? [Architecture and SEO API](ARCHITECTURE.md)

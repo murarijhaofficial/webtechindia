@@ -18,7 +18,7 @@ with sync_playwright() as p:
   assert text in page.get_by_label('Result',exact=True).input_value(),(text,page.get_by_label('Result',exact=True).input_value())
  def tool(slug): go('/tools/'+slug)
  go('/'); page.screenshot(path=str(Path(tmp.name)/'home.png'),full_page=True)
- go('/tools'); assert page.locator('.tool-card').count()==103
+ go('/tools'); assert page.locator('.tool-card').count()==114
  page.get_by_role('button',name='Image',exact=True).click(); assert page.locator('.tool-card').count()==4
  page.get_by_label('Search tools').fill('webp'); assert page.locator('.tool-card').count()==1
  for slug,inp,button,expected in [
@@ -97,7 +97,7 @@ with sync_playwright() as p:
  page.get_by_label('75th-percentile LCP',exact=False).fill('1900')
  page.get_by_label('75th-percentile INP',exact=False).fill('160')
  page.get_by_label('75th-percentile CLS',exact=False).fill('0.08')
- page.get_by_role('button',name='Check',exact=True).click()
+ page.get_by_role('button',name='Check measurements',exact=True).click()
  result('Meets all three good thresholds')
  tool('local-business-citation-tracker')
  page.get_by_label('One directory',exact=False).fill('Directory | https://example.com/listing | active')
@@ -115,6 +115,24 @@ with sync_playwright() as p:
  page.set_viewport_size({'width':390,'height':844});go('/');page.screenshot(path=str(Path(tmp.name)/'mobile.png'),full_page=True)
  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  page.get_by_label('Open navigation').click();assert page.get_by_role('navigation').get_by_role('link',name='Free tools').is_visible()
+ go('/tools/category/keyword');assert page.locator('.tool-card').count()==10
+ tool('keyword-density-checker')
+ page.get_by_label('Text to analyze').fill('Solar panels and solar panels.')
+ page.get_by_label('Topic or target keyword').fill('solar panels')
+ page.get_by_role('button',name='Analyze keywords').click()
+ result('Density: 40.00%')
+ assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ tool('keyword-competition-estimator')
+ page.get_by_label('Topic or target keyword').fill('solar panels')
+ page.get_by_label('Documents separated by blank lines').fill('Solar panels for homes\n\nWind power for homes')
+ page.get_by_role('button',name='Analyze keywords').click()
+ result('Corpus prevalence: 50.00%')
+ assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ tool('character-counter')
+ page.get_by_label('Text to analyze').fill('e\u0301')
+ page.get_by_role('button',name='Count characters').click()
+ result('Grapheme clusters: 1')
+ assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  assert not errors,errors
  print('PASS: original tools and SEO tools exercised, 3 downloads, public routes, denied admin, mobile layout and navigation; no uncaught browser errors.')
  browser.close()

@@ -3,6 +3,8 @@ import {profileChecks, type SeoTool} from './seo-catalog.ts';
 import {codepoints, csv, httpUrl, lines, pairs, readability, result, robots, words, type SeoResult} from './seo-shared.ts';
 import {searchRank} from './seo-rank.ts';
 import {schemaResult, validateJsonLd} from './seo-schema.ts';
+import {runKeywordTool} from './seo-keywords.ts';
+import {manualVitals} from './seo-vitals.ts';
 
 function reviewUrl(place: string) {
   if (!/^[A-Za-z0-9_-]{8,300}$/.test(place)) throw Error('Enter a Google Place ID.');
@@ -83,11 +85,25 @@ function googleMap(value: string) {
 }
 
 export function runLocal(tool: SeoTool, values: string[]): SeoResult {
+  if (tool.category === 'Keyword') {
+    const output = runKeywordTool(tool.slug, values);
+    if (!output) throw Error('Unknown keyword tool.');
+    return output;
+  }
   const [a,b,c,d,e,f,g] = values;
   const esc = escapeHtml;
   const url = (value: string) => httpUrl(value).href;
   if (tool.slug.endsWith('-schema-generator')) return schemaResult(tool.slug, values);
   switch (tool.slug) {
+    case 'core-web-vitals-checker': return manualVitals(url(a), b, [c,d,e]);
+    case 'character-counter': {
+      if (typeof a !== 'string' || !a.length || a.length > 250_000) throw Error('Enter 1 to 250,000 characters of text.');
+      const graphemes = new Intl.Segmenter(undefined, {granularity: 'grapheme'}).segment(a);
+      let count = 0;
+      for (const _ of graphemes) count++;
+      return result(['Grapheme clusters: ' + count, 'Unicode code points: ' + codepoints(a),
+        'Whitespace code points: ' + (a.match(/\s/gu)?.length ?? 0), 'UTF-8 bytes: ' + new TextEncoder().encode(a).length].join('\n'));
+    }
     case 'serp-rank-checker':
     case 'keyword-position-tracker': return searchRank(a, b, c, d);
     case 'google-serp-preview': {
