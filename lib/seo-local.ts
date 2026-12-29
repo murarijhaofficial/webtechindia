@@ -1,6 +1,7 @@
 import {escapeHtml} from './logic.ts';
 import {profileChecks, type SeoTool} from './seo-catalog.ts';
 import {codepoints, csv, httpUrl, lines, pairs, readability, result, robots, words, type SeoResult} from './seo-shared.ts';
+import {searchRank} from './seo-rank.ts';
 import {schemaResult, validateJsonLd} from './seo-schema.ts';
 
 function reviewUrl(place: string) {
@@ -87,6 +88,8 @@ export function runLocal(tool: SeoTool, values: string[]): SeoResult {
   const url = (value: string) => httpUrl(value).href;
   if (tool.slug.endsWith('-schema-generator')) return schemaResult(tool.slug, values);
   switch (tool.slug) {
+    case 'serp-rank-checker':
+    case 'keyword-position-tracker': return searchRank(a, b, c, d);
     case 'google-serp-preview': {
       const preview = {kind: 'search' as const, title: a, description: b, url: url(c), mobile: d === 'mobile'};
       return {...result(a + '\n' + c + '\n' + b + '\n\nApproximate preview. Google can rewrite titles and descriptions.'), preview};

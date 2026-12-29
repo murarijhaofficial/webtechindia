@@ -2,7 +2,7 @@ export type SeoField = {
   id: string;
   label: string;
   placeholder?: string;
-  type?: 'textarea' | 'url' | 'date' | 'number' | 'file' | 'password';
+  type?: 'textarea' | 'url' | 'date' | 'number' | 'file';
   options?: string[];
   optional?: boolean;
 };
@@ -34,12 +34,11 @@ const text = area('Text to analyze');
 const topic = field('Topic or target keyword');
 const domain = field('Domain', 'example.com');
 const place = field('Google Place ID', 'ChIJ...');
-const key = (provider: string) => field(provider + ' API key', undefined, 'password');
 const paste = area('Paste your text');
 const cmp = [area('Original text'), area('Comparison text')];
 const review = [place];
-const serp = [topic, domain, choice('Market', 'IN', 'US', 'GB', 'CA', 'AU', 'DE', 'FR', 'SG', 'AE'), key('SerpApi')];
-const performance = [url(), choice('Device', 'mobile', 'desktop'), optional(key('PageSpeed Insights'))];
+const serp = [topic, domain, choice('Market', 'IN', 'US', 'GB', 'CA', 'AU', 'DE', 'FR', 'SG', 'AE'), area('Organic result URLs in ranking order', 'https://first.example/\nhttps://second.example/')];
+const performance = [url(), choice('Device', 'mobile', 'desktop')];
 const pageReport = [optional(url()), html, optional(topic)];
 const social = [field('Title'), area('Description'), url(), optional(url('Image URL')), optional(field('Site name'))];
 const link = field('Target domain or page URL', 'https://example.com/');
@@ -53,7 +52,7 @@ const page = (slug: string, name: string, description: string, fields = pageInpu
 const remote = (slug: string, name: string, description: string, fields: SeoField[], action = 'Check', extension?: string) => tool(slug, name, description, fields, 'remote', action, extension);
 const local = (slug: string, name: string, description: string, fields: SeoField[], action = 'Generate', extension?: string) => tool(slug, name, description, fields, 'local', action, extension);
 const schema = (slug: string, name: string, description: string, fields: SeoField[]) => local(slug + '-schema-generator', name + ' Schema Generator', description, fields, 'Generate JSON-LD', 'json');
-const moz = (slug: string, name: string, description: string) => remote(slug, name, description, [link, key('Moz')]);
+const sources = area('Public linking pages, one URL per line', 'https://another-site.example/article');
 
 export const seoTools = [
   page('meta-tag-analyzer', 'Meta Tag Analyzer', 'Inspect head metadata and detect duplicate or missing tags.'),
@@ -75,18 +74,18 @@ export const seoTools = [
   page('mobile-friendly-layout-checker', 'Mobile Friendly Layout Checker', 'Inspect mobile viewport and fixed-width markup. Open the page on a phone to verify rendered layout.'),
   local('hreflang-tag-generator', 'Hreflang Tag Generator', 'Generate alternate-language tags from locale and URL pairs.', [area('One locale and URL per line', 'en-IN https://example.com/in\nen https://example.com/en\nx-default https://example.com/')], 'Generate hreflang', 'html'),
   page('url-indexability-checker', 'URL Indexability Checker', 'Check status, robots directives and canonical signals. Search engine index status may differ.', [url(), optional(field('Crawler user agent', 'Googlebot'))]),
-  moz('backlink-checker', 'Backlink Checker', 'Look up inbound links and source pages in the Moz Links index.'),
-  moz('referring-domain-checker', 'Referring Domain Checker', 'List referring root domains and their link data from Moz.'),
-  moz('anchor-text-analyzer', 'Anchor Text Analyzer', 'Review inbound anchor text and referring counts from Moz.'),
-  moz('domain-authority-checker', 'Domain Authority Checker', 'Retrieve Moz Domain Authority for the supplied domain.'),
-  moz('page-authority-checker', 'Page Authority Checker', 'Retrieve Moz Page Authority for the supplied URL.'),
+  remote('backlink-checker', 'Backlink Checker', 'Verify inbound links on up to 10 public source pages you supply.', [link, sources]),
+  remote('referring-domain-checker', 'Referring Domain Checker', 'Group verified backlinks by referring domain using the public source pages you supply.', [link, sources]),
+  remote('anchor-text-analyzer', 'Anchor Text Analyzer', 'Count the inbound anchor text found on the public source pages you supply.', [link, sources]),
+  remote('domain-authority-checker', 'Domain Authority Checker', 'Calculate a transparent domain backlink score from the public source pages you supply.', [domain, sources]),
+  remote('page-authority-checker', 'Page Authority Checker', 'Calculate a transparent page backlink score from the public source pages you supply.', [url(), sources]),
   remote('domain-age-checker', 'Domain Age Checker', 'Calculate time since the domain registration date reported by RDAP.', [domain]),
   remote('whois-rdap-lookup', 'WHOIS / RDAP Lookup', 'Retrieve public registration information via the IANA RDAP bootstrap.', [domain], 'Look up', 'json'),
   remote('domain-availability-checker', 'Domain Availability Checker', 'Check registry RDAP for registration. Confirm purchase availability with a registrar.', [domain]),
   page('outbound-link-checker', 'Outbound Link Checker', 'List external destinations and rel attributes. Enter the page URL to classify relative links.'),
   page('link-extractor', 'Link Extractor', 'Extract HTTP links and anchor text from a page or pasted HTML.'),
-  remote('website-speed-test', 'Website Speed Test', 'Run a Lighthouse performance test through Google PageSpeed Insights.', performance, 'Run speed test'),
-  remote('core-web-vitals-checker', 'Core Web Vitals Checker', 'Check field LCP, INP and CLS from Chrome UX Report when available.', [url(), choice('Device', 'mobile', 'desktop'), key('Chrome UX Report')]),
+  remote('website-speed-test', 'Website Speed Test', 'Run a keyless PageSpeed Insights check or measure the main response from our server.', performance, 'Run speed test'),
+  remote('core-web-vitals-checker', 'Core Web Vitals Checker', 'Check LCP, INP and CLS using available field data or your own p75 measurements.', [...performance, optional(field('75th-percentile LCP (ms)', '2400', 'number')), optional(field('75th-percentile INP (ms)', '180', 'number')), optional(field('75th-percentile CLS', '0.08', 'number'))]),
   remote('page-size-checker', 'Page Size Checker', 'Measure the main response body and report its content type and encoding.', [url()]),
   remote('server-response-time-checker', 'Server Response Time Checker', 'Measure time to response headers from the tool server, including DNS and connection setup.', [url()]),
   remote('html-minifier', 'HTML Minifier', 'Minify HTML while retaining meaningful whitespace.', [area('HTML source')], 'Minify HTML', 'html'),
@@ -130,9 +129,9 @@ export const seoTools = [
   local('social-media-character-counter', 'Social Media Character Counter', 'Count characters against common social post and video title limits.', [choice('Format', 'X post', 'Instagram caption', 'LinkedIn post', 'YouTube title', 'YouTube description'), optional(paste)], 'Count characters'),
   tool('social-image-resizer', 'Social Image Resizer', 'Crop and resize an image to a standard social-card, square or story size.', [field('Image file', undefined, 'file'), choice('Social size', 'Social card 1200×630', 'Square 1080×1080', 'Portrait 1080×1350', 'Story 1080×1920', 'YouTube thumbnail 1280×720')], 'image', 'Resize image'),
   page('website-seo-audit', 'Website SEO Audit', 'Audit a public page and check its robots.txt, sitemap and indexability signals.', [url()]),
-  remote('serp-rank-checker', 'SERP Rank Checker', 'Find a domain in the sampled Google organic results for one keyword through SerpApi.', serp),
+  local('serp-rank-checker', 'SERP Rank Checker', 'Find the position of a domain in the organic search results you supply.', serp, 'Check position'),
   page('competitor-seo-analyzer', 'Competitor SEO Analyzer', 'Compare two pages on title, content, headings, links and on-page SEO score.', [url('Your page URL'), url('Competitor page URL')]),
-  remote('keyword-position-tracker', 'Keyword Position Tracker', 'Record Google organic ranking snapshots in this browser when you run a check.', serp, 'Check and save position'),
+  local('keyword-position-tracker', 'Keyword Position Tracker', 'Save ranking snapshots in this browser from the organic search results you supply.', serp, 'Check and save position'),
   remote('seo-report-generator', 'SEO Report Generator', 'Generate a downloadable Markdown report for a public page.', [url()], 'Generate report', 'md'),
   page('website-technology-detector', 'Website Technology Detector', 'Identify technology signals in public HTML and HTTP headers.'),
   remote('ssl-certificate-checker', 'SSL Certificate Checker', 'Inspect a public HTTPS certificate, hostname validation and expiration.', [domain]),

@@ -39,7 +39,7 @@ export default async function Page({params}: {params: Promise<{slug: string}>}) 
           <ShieldCheck color="#245bd9"/>
           <h3>{online ? 'How input is used' : 'Private by design'}</h3>
           <p>{pasted ? 'Pasted HTML is analyzed in your browser. Live URL checks and optional preview images are fetched by our server.'
-            : online ? 'This tool sends the submitted input to our server to perform the check. Provider-backed checks also send the required information to the named provider.'
+            : online ? 'This tool sends the submitted input to our server to perform the check. Public data services receive the requested lookup when the tool uses them.'
             : 'Your input is processed in your browser.'}</p>
           <h3>Related tools</h3>
           {related.map(item => <Link key={item.slug} href={'/tools/' + item.slug}>{item.name} →</Link>)}

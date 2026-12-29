@@ -21,7 +21,7 @@ function loadHistory(): RankSnapshot[] {
 function InputField({field, value, disabled, onChange, onFile}: {
   field: SeoField; value: string; disabled: boolean; onChange: (value: string) => void; onFile: (file?: File) => void;
 }) {
-  const label = field.label + (field.optional && field.type !== 'password' ? ' (optional)' : '');
+  const label = field.label + (field.optional ? ' (optional)' : '');
   if (field.type === 'file') return <label className="field">{label}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp"
     disabled={disabled} onChange={event => onFile(event.target.files?.[0])}/></label>;
   if (field.options) return <label className="field">{label}<select value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
@@ -31,7 +31,7 @@ function InputField({field, value, disabled, onChange, onFile}: {
     maxLength={250000} disabled={disabled} required={!field.optional} onChange={event => onChange(event.target.value)}/></label>;
   return <label className="field">{label}<input value={value} placeholder={field.placeholder}
     type={field.type ?? 'text'} step={field.type === 'number' ? 'any' : undefined} disabled={disabled} maxLength={4096}
-    autoComplete={field.type === 'password' ? 'off' : undefined} required={!field.optional} onChange={event => onChange(event.target.value)}/></label>;
+    required={!field.optional} onChange={event => onChange(event.target.value)}/></label>;
 }
 
 async function callTool(slug: string, values: string[]) {
@@ -159,6 +159,9 @@ export default function SeoWork({tool}: {tool: SeoTool}) {
   const [runCount, setRunCount] = useState(0);
   const [formKey, setFormKey] = useState(0);
   const tracker = tool.slug === 'keyword-position-tracker';
+  const ranking = tracker || tool.slug === 'serp-rank-checker';
+  const vitals = tool.slug === 'core-web-vitals-checker';
+  const query = ranking && values[0].trim() ? new URLSearchParams({q: values[0].trim(), gl: values[2].toLowerCase(), hl: 'en'}) : null;
   const citations = tool.slug === 'local-business-citation-tracker';
 
   useEffect(() => {
@@ -242,6 +245,12 @@ export default function SeoWork({tool}: {tool: SeoTool}) {
       {tool.fields.map((field, index) => <InputField key={field.id} field={field} value={values[index]} disabled={busy}
         onFile={setFile} onChange={value => setValues(previous => previous.map((item, i) => i === index ? value : item))}/>)}
       {isHtmlField(tool) && <small>Pasted HTML is analyzed in your browser. Leave it empty to fetch the public URL.</small>}
+      {ranking && <small>Paste organic result links in order, one per line. To start at a specific rank, put the position before the URL.
+        {query && <> <a className="text-link" href={'https://www.google.com/search?' + query.toString()} target="_blank" rel="noreferrer">Open Google search</a></>}
+      </small>}
+      {vitals && <small>Leave the p75 fields empty for a public field-data lookup, or enter the values shown under real-user experience in
+        {' '}<a className="text-link" href="https://pagespeed.web.dev/" target="_blank" rel="noreferrer">PageSpeed Insights</a>.
+      </small>}
       {tool.mode === 'image' && <small>Images are center-cropped to fill the selected size. Animated files export as a still image.</small>}
       <div className="controls">
         <button className="button primary" type="submit" disabled={busy}>{busy ? 'Working…' : tool.action}</button>

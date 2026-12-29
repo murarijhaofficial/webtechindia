@@ -4,7 +4,8 @@ import {seoToolBySlug, seoTools} from '../lib/seo-catalog.ts';
 import {publicAddress, publicUrl} from '../lib/seo-http.ts';
 import {runLocal} from '../lib/seo-local.ts';
 import {inspectPage, pageAnalysis} from '../lib/seo-page.ts';
-import {coreVitals, mozLookup, searchRank} from '../lib/seo-providers.ts';
+import {coreVitals, speedTest} from '../lib/seo-providers.ts';
+import {checkBacklinks} from '../lib/seo-backlinks.ts';
 import {runRemote} from '../lib/seo-server.ts';
 import {robots} from '../lib/seo-shared.ts';
 
@@ -18,6 +19,7 @@ test('the requested additions register distinct tool pages and support existing 
   for (const item of seoTools) {
     assert.ok(item.fields.length > 0, item.slug);
     assert.ok(item.action, item.slug);
+    assert.ok(item.fields.every(field => !/api key|token/i.test(field.label)), item.slug);
   }
 });
 
@@ -83,22 +85,61 @@ test('the three minifiers process source without evaluating JavaScript', async (
   assert.match(js.text, /not evaluated/);
 });
 
-test('provider integrations request real metrics and preserve absent values', async t => {
-  const calls: {url: URL; init?: RequestInit}[] = [];
-  t.mock.method(globalThis, 'fetch', async (request: URL | string, init?: RequestInit) => {
-    const url = new URL(request);
-    calls.push({url, init});
-    if (url.hostname === 'lsapi.seomoz.com') return Response.json({results:[{domain_authority:42}]});
-    if (url.hostname === 'serpapi.com') return Response.json({organic_results:[{position:3, link:'https://blog.example.com/post'}]});
-    if (init?.body && JSON.parse(String(init.body)).url) return new Response(null, {status:404});
-    return Response.json({record:{metrics:{largest_contentful_paint:{percentiles:{p75:2470}},cumulative_layout_shift:{percentiles:{p75:'0.09'}}}}});
+
+test('rank tools use supplied organic positions and keep a missing rank distinct from position zero', () => {
+  const fixture = ['readers guide', 'example.com', 'IN', '1 https://other.example/\n3 https://blog.example.com/post\nhttps://example.com/'];
+  const snapshot = runLocal(tool('keyword-position-tracker'), fixture);
+  assert.equal(snapshot.rank, 3);
+  assert.match(snapshot.text, /4\. https:\/\/example.com\//);
+  const absent = runLocal(tool('serp-rank-checker'), [...fixture.slice(0,3), 'https://notexample.com/']);
+  assert.equal(absent.rank, null);
+  assert.throws(() => runLocal(tool('serp-rank-checker'), [...fixture.slice(0,3), '3 https://example.com/\n1 https://other.example/']), /increasing order/);
+});
+
+test('backlink checks verify supplied pages and group domains, anchor text and link attributes', async () => {
+  const target = 'https://example.com/guide';
+  const sources = 'https://a.wikipedia.org/ref\nhttps://b.wikipedia.org/other\nhttps://example.com/self\nhttps://example.net/error';
+  const load = async (url: string) => {
+    const host = new URL(url).hostname;
+    if (host === 'example.net') throw Error('unavailable');
+    const rel = host === 'a.wikipedia.org' ? ' rel="nofollow"' : '';
+    const parsed = inspectPage('<a' + rel + ' href="' + target + '#intro">A great guide</a><a href="https://example.com/other">Other</a>', {url});
+    return {url, status: 200, links: parsed.links};
+  };
+  const backlinks = await checkBacklinks('backlink-checker', target, sources, load);
+  assert.match(backlinks.text, /External source pages verified: 2\/4/);
+  assert.match(backlinks.text, /Unique backlink records: 2/);
+  assert.doesNotMatch(backlinks.text, /\/other \| Other/);
+  const referring = await checkBacklinks('referring-domain-checker', target, sources, load);
+  assert.match(referring.text, /wikipedia.org \| 2 linking page/);
+  const anchor = await checkBacklinks('anchor-text-analyzer', target, sources, load);
+  assert.match(anchor.text, /2 \| A great guide/);
+  const authority = await checkBacklinks('page-authority-checker', target, sources, load);
+  assert.match(authority.text, /Sample backlink score: 17\/100/);
+});
+
+test('keyless PageSpeed and manual vitals preserve measurement sources and missing field values', async t => {
+  const calls: URL[] = [];
+  t.mock.method(globalThis, 'fetch', async (request: URL | string) => {
+    calls.push(new URL(request));
+    return Response.json({
+      lighthouseResult: {categories: {performance: {score: 0.91}}},
+      originLoadingExperience: {id: 'https://example.com', metrics: {
+        LARGEST_CONTENTFUL_PAINT_MS: {percentile: 2470},
+        CUMULATIVE_LAYOUT_SHIFT_SCORE: {percentile: 9}
+      }}
+    });
   });
-  assert.match((await mozLookup('domain-authority-checker','https://www.example.com/path','fixture-key')).text, /42\/100/);
-  assert.equal(calls[0].url.pathname, '/v2/url_metrics');
-  assert.equal(new Headers(calls[0].init?.headers).get('x-moz-token'), 'fixture-key');
-  assert.equal((await searchRank('test query','example.com','IN','fixture-key')).rank, 3);
-  const vitals = await coreVitals('https://example.com/page','mobile','fixture-key');
+  assert.match((await speedTest('https://example.com/page', 'mobile')).text, /Performance score: 91\/100/);
+  const vitals = await coreVitals('https://example.com/page','mobile',['','','']);
   assert.match(vitals.text, /origin field data/);
   assert.match(vitals.text, /INP: unavailable/);
+  assert.match(vitals.text, /CLS: 0.09 \| Good/);
   assert.match(vitals.text, /Insufficient data/);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(url => !url.searchParams.has('key')));
+  const manual = await coreVitals('https://example.com/page','mobile',['2000','180','0.08']);
+  assert.match(manual.text, /supplied p75/);
+  assert.match(manual.text, /Meets all three good thresholds/);
+  assert.equal(calls.length, 2);
 });

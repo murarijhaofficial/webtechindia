@@ -1,5 +1,5 @@
 # WebTech India
-A Next.js App Router, TypeScript and Tailwind CSS v4 digital toolkit for webtechindia.online. Browser-based tools run without a database or account. Live SEO checks can contact websites or named data providers.
+A Next.js App Router, TypeScript and Tailwind CSS v4 digital toolkit for webtechindia.online. Browser-based tools run without a database or account. Live SEO checks can contact public websites and public data services.
 
 ## Run locally
 Use Node.js 24 and npm from the project directory:
@@ -30,8 +30,8 @@ Public tool pages and local utilities work without environment variables. For ac
 
 ## Live SEO data
 
-- Moz backlink, referring-domain, anchor-text and authority tools require a Moz Links API token. SERP Rank Checker and Keyword Position Tracker require a SerpApi key. Key fields submit the key for the requested lookup and do not persist it with the results.
-- Website Speed Test uses Google PageSpeed Insights and accepts an optional API key. If the unkeyed quota is exhausted, it measures the main response from the app server. Core Web Vitals Checker requires a Google API key with the Chrome UX Report API enabled. Field data depends on sufficient traffic.
+- Every SEO tool works without an API key. The backlink tools verify up to ten public source URLs you provide. The authority scores measure the supplied samples, using referring domains, link attributes and linking pages. The ranking tools read organic result URLs you paste in order.
+- Website Speed Test tries the public PageSpeed Insights API and measures the main response from the app server when Lighthouse is unavailable. Core Web Vitals Checker uses public PageSpeed field metrics when available and also accepts p75 measurements you enter.
 - URL checks use public HTTP or HTTPS targets, follow up to five redirects, and cap response bodies at 2 MiB. Broken-link checks sample up to ten same-host destinations per run. The site audit checks one page plus its crawler signals. The plagiarism tool compares supplied text and sources, and the profile audit uses a self-audit checklist.
 - Ranking snapshots and citation lists are saved in browser storage. Technical outputs such as XML, JSON-LD, CSV and Markdown are downloadable.
 
