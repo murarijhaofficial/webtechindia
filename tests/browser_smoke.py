@@ -18,7 +18,7 @@ with sync_playwright() as p:
   assert text in page.get_by_label('Result',exact=True).input_value(),(text,page.get_by_label('Result',exact=True).input_value())
  def tool(slug): go('/tools/'+slug)
  go('/'); page.screenshot(path=str(Path(tmp.name)/'home.png'),full_page=True)
- go('/tools'); assert page.locator('.tool-card').count()==20
+ go('/tools'); assert page.locator('.tool-card').count()==103
  page.get_by_role('button',name='Image',exact=True).click(); assert page.locator('.tool-card').count()==4
  page.get_by_label('Search tools').fill('webp'); assert page.locator('.tool-card').count()==1
  for slug,inp,button,expected in [
@@ -46,6 +46,43 @@ with sync_playwright() as p:
   with page.expect_download() as d: page.get_by_role('link',name='Download image').click()
   path=d.value.path(); image=Image.open(path)
   assert image.size==((50,25) if slug=='image-resizer' else (100,50))
+ go('/tools')
+ for alias,slug in [('Character Counter','word-counter'),('Local Schema Generator','local-business-schema-generator')]:
+  page.get_by_label('Search tools').fill(alias)
+  assert page.locator('.tool-card[href="/tools/'+slug+'"]').count()==1,alias
+ tool('meta-tag-analyzer')
+ page.get_by_label('Or paste page HTML',exact=False).fill('<title>Sample SEO title</title><meta name="description" content="Sample description">')
+ page.get_by_role('button',name='Analyze',exact=True).click()
+ result('Sample SEO title')
+ tool('xml-sitemap-generator')
+ page.get_by_label('One absolute URL per line').fill('https://example.com/\nhttps://example.com/about')
+ page.get_by_role('button',name='Generate sitemap').click()
+ result('<loc>https://example.com/about</loc>')
+ with page.expect_download() as d: page.get_by_role('button',name='Download',exact=True).click()
+ assert d.value.suggested_filename=='sitemap.xml'
+ tool('css-minifier')
+ page.get_by_label('CSS source').fill('p { padding: 0px 0px 0px 0px; }')
+ page.get_by_role('button',name='Minify CSS').click()
+ result('p{padding:0}')
+ tool('google-review-qr-code-generator')
+ page.get_by_label('Google Place ID').fill('ChIJ_sample_place')
+ page.get_by_role('button',name='Generate QR code').click()
+ result('placeid=ChIJ_sample_place')
+ with page.expect_download() as d: page.get_by_role('button',name='Download PNG').click()
+ assert Image.open(d.value.path()).size==(500,500)
+ tool('social-image-resizer')
+ page.get_by_label('Image file').set_input_files(png)
+ page.get_by_label('Social size').select_option('Square 1080×1080')
+ page.get_by_role('button',name='Resize image').click()
+ with page.expect_download() as d: page.get_by_role('button',name='Download PNG').click()
+ assert Image.open(d.value.path()).size==(1080,1080)
+ tool('local-business-citation-tracker')
+ page.get_by_label('One directory',exact=False).fill('Directory | https://example.com/listing | active')
+ page.get_by_role('button',name='Save and export').click()
+ result('"Directory","https://example.com/listing","active"')
+ page.reload()
+ page.wait_for_function("document.querySelector('textarea')?.value.includes('example.com/listing')")
+ assert page.get_by_label('One directory',exact=False).input_value()=='Directory | https://example.com/listing | active'
  go('/marketplace');assert page.get_by_role('link',name='Download',exact=True).count()==3
  for a in page.get_by_role('link',name='Download',exact=True).all():
   with page.expect_download() as d: a.click()
@@ -56,5 +93,5 @@ with sync_playwright() as p:
  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  page.get_by_label('Open navigation').click();assert page.get_by_role('navigation').get_by_role('link',name='Free tools').is_visible()
  assert not errors,errors
- print('PASS: 20 tools exercised, 3 downloads, public routes, denied admin, mobile layout and navigation; no uncaught browser errors.')
+ print('PASS: original tools and SEO tools exercised, 3 downloads, public routes, denied admin, mobile layout and navigation; no uncaught browser errors.')
  browser.close()

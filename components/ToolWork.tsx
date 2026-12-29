@@ -1,12 +1,15 @@
 'use client';
 import {useState,useEffect,type ChangeEvent} from 'react';
 import {Copy,Download,RefreshCw} from 'lucide-react';
+import dynamic from 'next/dynamic';
+import {seoToolBySlug} from '@/lib/seo-catalog';
 import * as L from '@/lib/logic';
+const SeoWork = dynamic(() => import('./SeoWork'));
 const rupee=(n:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n);
 function Field({label,value,onChange,type='text',placeholder}:{label:string;value:string;onChange:(s:string)=>void;type?:string;placeholder?:string}){return <label className="field">{label}<input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/></label>}
 function Select({label,value,onChange,options}:{label:string;value:string;onChange:(s:string)=>void;options:[string,string][]}){return <label className="field">{label}<select value={value} onChange={e=>onChange(e.target.value)}>{options.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>}
 function saveText(s:string,name:string){const u=URL.createObjectURL(new Blob([s],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-export default function ToolWork({slug}:{slug:string}){if(['image-compressor','image-resizer','webp-converter','png-converter'].includes(slug))return <ImageWork slug={slug}/>;if(slug==='invoice-generator')return <Invoice/>;return <TextWork slug={slug}/>}
+export default function ToolWork({slug}:{slug:string}){const seoTool = seoToolBySlug[slug];if(seoTool)return <SeoWork tool={seoTool}/>;if(['image-compressor','image-resizer','webp-converter','png-converter'].includes(slug))return <ImageWork slug={slug}/>;if(slug==='invoice-generator')return <Invoice/>;return <TextWork slug={slug}/>}
 function TextWork({slug}:{slug:string}){const [input,setInput]=useState('');const [mode,setMode]=useState(slug==='timestamp-converter'?'seconds':slug==='gst-calculator'?'exclusive':'encode');const [a,setA]=useState('');const [b,setB]=useState('');const [c,setC]=useState('');const [d,setD]=useState('');const [len,setLen]=useState('20');const [symbols,setSymbols]=useState(true);const [out,setOut]=useState('');const [error,setError]=useState('');const [notice,setNotice]=useState('');const [stats,setStats]=useState(false);
 const textInput=!['password-generator','uuid-generator','gst-calculator','discount-calculator','utm-builder','meta-tag-generator','timestamp-converter'].includes(slug);
 async function run(action?:string){setError('');setNotice('');setOut('');setStats(false);try{let result='';switch(slug){

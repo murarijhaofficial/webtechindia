@@ -4,7 +4,7 @@ import {createHmac} from 'node:crypto';
 import * as L from '../lib/logic.ts';
 import {tools,products} from '../lib/catalog.ts';
 import {verifyWebhook} from '../lib/payment.ts';
-test('20 unique tool pages',()=>{assert.equal(tools.length,20);assert.equal(new Set(tools.map(t=>t.slug)).size,20)});
+test('tool pages have unique slugs',()=>{assert.equal(tools.length,103);assert.equal(new Set(tools.map(t=>t.slug)).size,tools.length)});
 test('slug, escaping, words',()=>{assert.equal(L.slugify(' Café & Tools '),'cafe-tools');assert.equal(L.escapeHtml('<"&'), '&lt;&quot;&amp;');assert.deepEqual(L.wordStats('one two\nthree'),{words:3,characters:13,lines:2,minutes:1})});
 test('UTF-8 Base64 roundtrip',()=>{const s='नमस्ते 🌍';assert.equal(L.base64Decode(L.base64Encode(s)),s)});
 test('GST inclusivity and discount',()=>{assert.equal(L.gst(118,18,true).base,100);assert.equal(L.gst(100,18,false).total,118);assert.equal(L.discount(100,20).total,80);assert.throws(()=>L.discount(100,110))});

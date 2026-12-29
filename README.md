@@ -1,5 +1,5 @@
 # WebTech India
-A Next.js App Router, TypeScript and Tailwind CSS v4 digital toolkit for webtechindia.online. Free tools work with no external API, database or account.
+A Next.js App Router, TypeScript and Tailwind CSS v4 digital toolkit for webtechindia.online. Browser-based tools run without a database or account. Live SEO checks can contact websites or named data providers.
 
 ## Run locally
 Use Node.js 24 and npm from the project directory:
@@ -18,14 +18,22 @@ npm run build
 npm start
 ```
 
-The public tools work without environment variables. For account and contact features, follow the Neon setup below. If you open the app at a different hostname or port, match that address in `APP_ORIGIN`.
+Public tool pages and local utilities work without environment variables. For account and contact features, follow the Neon setup below. If you open the app at a different hostname or port, match that address in `APP_ORIGIN`.
 
 ## What's included
-- Homepage, searchable/filterable catalog, 20 individual metadata-enabled tool pages, mobile navigation, sitemap and robots.
+- Homepage, searchable/filterable catalog, 103 individual metadata-enabled tool pages, mobile navigation, sitemap and robots.
 - 4 image tools (compression, resize, WebP, PNG); 3 text tools (word counter, case conversion, cleanup); 3 SEO tools (slug, metadata, UTM); 7 developer tools (JSON, Base64, URL encoding, password, UUID, SHA-256, timestamps); 3 business tools (GST estimate, discount, print-to-PDF invoice).
+- 83 additional SEO tools for on-page analysis, crawling, performance, content, schema, local SEO, social previews and ranking.
 - Three original free resources with real downloads, one clearly disabled planned paid listing, pricing, four service landing pages, contact enquiry, privacy and terms starter pages.
 - Neon schema, email/password auth using salted scrypt hashes, opaque hashed server sessions, fixed-window SQL rate limiting, admin-only read-only dashboards, and enquiry persistence.
 - Razorpay **test mode** server order creation and signed capture-webhook scaffolding. No live keys, recurring billing, paid fulfillment, client checkout UI, payment links or purchase capability is enabled.
+
+## Live SEO data
+
+- Moz backlink, referring-domain, anchor-text and authority tools require a Moz Links API token. SERP Rank Checker and Keyword Position Tracker require a SerpApi key. Key fields submit the key for the requested lookup and do not persist it with the results.
+- Website Speed Test uses Google PageSpeed Insights and accepts an optional API key. If the unkeyed quota is exhausted, it measures the main response from the app server. Core Web Vitals Checker requires a Google API key with the Chrome UX Report API enabled. Field data depends on sufficient traffic.
+- URL checks use public HTTP or HTTPS targets, follow up to five redirects, and cap response bodies at 2 MiB. Broken-link checks sample up to ten same-host destinations per run. The site audit checks one page plus its crawler signals. The plagiarism tool compares supplied text and sources, and the profile audit uses a self-audit checklist.
+- Ranking snapshots and citation lists are saved in browser storage. Technical outputs such as XML, JSON-LD, CSV and Markdown are downloadable.
 
 ## Optional Neon configuration
 1. Create a Neon PostgreSQL database only if you choose to. Use a pooled connection URL for runtime and a migration-capable connection separately. Execute `db/001_initial.sql` in the SQL editor or via psql using a migration role.
@@ -72,7 +80,7 @@ Import the same repository as a new project. Keep the root directory at the repo
 - The site's canonical domain and sitemap are set to `webtechindia.online`. To connect that domain, attach it to the host that will serve it, apply the DNS records it provides, and update that deployment's `APP_ORIGIN` to `https://webtechindia.online`.
 
 ## Cost and quality
-Browser processing avoids paid compute and file storage for most utility use. PNG output may be larger than a compressed input; JPEG quality controls do not guarantee size reductions. Local image input cap is 20 MB/40 MP; resizing up to 8192 pixels each direction. Password and hash features use Web Crypto (secure context required). The invoice is a simple printable document, not a GST tax invoice. No tracking, ads, externally hosted fonts or remote API calls are required for free tools. Hosting, database, domains and payment provider charges depend on usage/plan; no paid account is created by this package.
+Browser processing avoids paid compute and file storage for most utility use. PNG output may be larger than a compressed input; JPEG quality controls do not guarantee size reductions. Local image input cap is 20 MB/40 MP; resizing up to 8192 pixels each direction. Password and hash features use Web Crypto (secure context required). The invoice is a simple printable document, not a GST tax invoice. No tracking, ads or externally hosted fonts are required. Local tools run in the browser; live SEO lookups use remote requests. Hosting, database, domains and payment provider charges depend on usage/plan; no paid account is created by this package.
 
 ## File layout
 app/ routes, metadata and API endpoints; components/ responsive UI and tools; lib/ catalog, logic, server and payment helpers; db/ schema; public/downloads/ free assets; tests/ unit tests. All source is included; dependencies are installed separately with npm ci.

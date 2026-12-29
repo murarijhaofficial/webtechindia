@@ -1,11 +1,13 @@
+import {seoTools} from './seo-catalog.ts';
+
 export type Category='Image'|'Text'|'Developer'|'SEO'|'Business';
-export type Tool={slug:string;name:string;category:Category;description:string;icon:string;example:string};
+export type Tool={slug:string;name:string;category:Category;description:string;icon:string;example:string;aliases?:string[]};
 export const tools:Tool[]=[
-{slug:'image-compressor',name:'Image Compressor',category:'Image',description:'Reduce image size with adjustable JPEG quality, right in your browser.',icon:'Minimize2',example:'Compress a large product photo before uploading it to your store.'},
+{slug:'image-compressor',aliases:['Image Compression Tool'],name:'Image Compressor',category:'Image',description:'Reduce image size with adjustable JPEG quality, right in your browser.',icon:'Minimize2',example:'Compress a large product photo before uploading it to your store.'},
 {slug:'image-resizer',name:'Image Resizer',category:'Image',description:'Resize a photo to precise pixel dimensions with optional aspect ratio lock.',icon:'Scaling',example:'Resize a website banner to 1200 × 630 pixels.'},
-{slug:'webp-converter',name:'WebP Converter',category:'Image',description:'Convert PNG, JPEG or WebP images into optimized WebP files.',icon:'Image',example:'Convert a PNG hero image to WebP for faster loading.'},
+{slug:'webp-converter',aliases:['WebP Image Converter'],name:'WebP Converter',category:'Image',description:'Convert PNG, JPEG or WebP images into optimized WebP files.',icon:'Image',example:'Convert a PNG hero image to WebP for faster loading.'},
 {slug:'png-converter',name:'PNG Converter',category:'Image',description:'Convert supported raster images to lossless PNG.',icon:'FileImage',example:'Save a WebP image in PNG format for a design project.'},
-{slug:'word-counter',name:'Word Counter',category:'Text',description:'Count words, characters, lines and estimated reading time.',icon:'Type',example:'Measure the length of a draft blog post before publishing.'},
+{slug:'word-counter',aliases:['Character Counter'],name:'Word Counter',category:'Text',description:'Count words, characters, lines and estimated reading time.',icon:'Type',example:'Measure the length of a draft blog post before publishing.'},
 {slug:'case-converter',name:'Case Converter',category:'Text',description:'Transform text into uppercase, lowercase, title case or sentence case.',icon:'CaseSensitive',example:'Clean up inconsistent capitalization in a headline.'},
 {slug:'text-cleaner',name:'Text Cleaner',category:'Text',description:'Remove duplicate lines, excess spaces and empty lines.',icon:'Eraser',example:'Clean a copied list of email addresses or keywords.'},
 {slug:'slug-generator',name:'URL Slug Generator',category:'SEO',description:'Turn a page title into a clean, readable URL slug.',icon:'Link2',example:'Convert “Best Web Tools in India” to best-web-tools-in-india.'},
@@ -22,6 +24,7 @@ export const tools:Tool[]=[
 {slug:'discount-calculator',name:'Discount Calculator',category:'Business',description:'Calculate your final price and savings from a discount.',icon:'Percent',example:'Calculate a 15% promotional discount on a ₹999 product.'},
 {slug:'invoice-generator',name:'Invoice Generator',category:'Business',description:'Build a simple itemized invoice and print it or save as PDF.',icon:'Receipt',example:'Prepare a basic service invoice for a freelance client.'}
 ];
+tools.push(...seoTools);
 export const categories=['All','Image','Text','Developer','SEO','Business'] as const;
 export const products=[
 {slug:'landing-page-kit',name:'Landing Page Starter Kit',category:'Templates',price:0,description:'A responsive single-page HTML starter with hero, services and contact sections.',file:'/downloads/landing-page.html',icon:'LayoutTemplate'},
