@@ -1,0 +1,4 @@
+import {Minimize2,Scaling,Image,FileImage,Type,CaseSensitive,Eraser,Link2,Tags,TrendingUp,Braces,Binary,Code2,KeyRound,Fingerprint,Hash,Clock,Calculator,Percent,Receipt,LayoutTemplate,ListChecks,FileSpreadsheet,ClipboardCheck,Globe,Blocks,LineChart,Workflow,Wrench} from 'lucide-react';
+import type {LucideIcon} from 'lucide-react';
+const icons:Record<string,LucideIcon>={Minimize2,Scaling,Image,FileImage,Type,CaseSensitive,Eraser,Link2,Tags,TrendingUp,Braces,Binary,Code2,KeyRound,Fingerprint,Hash,Clock,Calculator,Percent,Receipt,LayoutTemplate,ListChecks,FileSpreadsheet,ClipboardCheck,Globe,Blocks,LineChart,Workflow,Wrench};
+export function Icon({name,size=20,className=''}:{name:string;size?:number;className?:string}){const C=icons[name]||Wrench;return <C size={size} className={className} aria-hidden="true"/>}

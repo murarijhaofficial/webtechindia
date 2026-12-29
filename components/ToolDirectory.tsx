@@ -1,0 +1,8 @@
+'use client';
+import {useState} from 'react';
+import Link from 'next/link';
+import {Search,ArrowUpRight} from 'lucide-react';
+import {categories,tools} from '@/lib/catalog';
+import {Icon} from './Icons';
+const colors={Image:'violet',Text:'green',Developer:'blue',SEO:'orange',Business:'pink'};
+export default function ToolDirectory({compact=false}:{compact?:boolean}){const [cat,setCat]=useState<string>('All');const [q,setQ]=useState('');const filtered=tools.filter(t=>(cat==='All'||t.category===cat)&&[t.name,t.description,t.category].join(' ').toLowerCase().includes(q.toLowerCase().trim()));const shown=compact&&cat==='All'&&!q?filtered.slice(0,9):filtered;return <div><div className="directory-controls"><div className="tabs" aria-label="Filter categories">{categories.map(c=><button key={c} className={cat===c?'tab active':'tab'} onClick={()=>setCat(c)}>{c==='All'?'All tools':c}</button>)}</div><label className="search"><Search size={18}/><input aria-label="Search tools" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search tools…"/></label></div><div className="tool-grid">{shown.map(t=><Link href={'/tools/'+t.slug} className="tool-card" key={t.slug}><div className="card-top"><span className={'tool-icon '+colors[t.category]}><Icon name={t.icon} size={21}/></span><ArrowUpRight className="card-arrow" size={17}/></div><div><span className="category-label">{t.category}</span><h3>{t.name}</h3><p>{t.description}</p></div></Link>)}</div>{shown.length===0&&<div className="empty">No matching tools. Try another search or category.</div>}{compact&&shown.length<filtered.length&&<div className="center mt-8"><Link className="button secondary" href="/tools">View all {tools.length} tools <ArrowUpRight size={16}/></Link></div>}</div>}

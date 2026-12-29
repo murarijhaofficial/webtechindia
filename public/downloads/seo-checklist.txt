@@ -1,0 +1,11 @@
+WEBTECH INDIA — WEBSITE SEO CHECKLIST
+[ ] Unique titles and descriptions for indexable pages
+[ ] Descriptive headings and useful original content
+[ ] Canonical URLs and redirect consistency
+[ ] Check robots.txt and sitemap.xml
+[ ] Test links and custom 404
+[ ] Resize images and add helpful alternative text
+[ ] Test keyboard navigation and mobile layout
+[ ] Measure performance on representative devices
+[ ] Verify Search Console ownership and submit sitemap
+[ ] Monitor indexing, crawl errors and conversions

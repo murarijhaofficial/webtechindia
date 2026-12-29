@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import * as L from '../lib/logic.ts';
+import {tools,products} from '../lib/catalog.ts';
+import {verifyWebhook} from '../lib/payment.ts';
+test('20 unique tool pages',()=>{assert.equal(tools.length,20);assert.equal(new Set(tools.map(t=>t.slug)).size,20)});
+test('slug, escaping, words',()=>{assert.equal(L.slugify(' Café & Tools '),'cafe-tools');assert.equal(L.escapeHtml('<"&'), '&lt;&quot;&amp;');assert.deepEqual(L.wordStats('one two\nthree'),{words:3,characters:13,lines:2,minutes:1})});
+test('UTF-8 Base64 roundtrip',()=>{const s='नमस्ते 🌍';assert.equal(L.base64Decode(L.base64Encode(s)),s)});
+test('GST inclusivity and discount',()=>{assert.equal(L.gst(118,18,true).base,100);assert.equal(L.gst(100,18,false).total,118);assert.equal(L.discount(100,20).total,80);assert.throws(()=>L.discount(100,110))});
+test('UTM validation and query preservation',()=>{const u=new URL(L.utm('https://example.com/?x=1#top','a','b','c',''));assert.equal(u.searchParams.get('x'),'1');assert.equal(u.searchParams.get('utm_campaign'),'c');assert.equal(u.hash,'#top');assert.throws(()=>L.utm('javascript:alert(1)','a','b','c',''))});
+test('password alphabet, length and bounds',()=>{const p=L.randomPassword(24,'abcABC123!');assert.match(p,/^[abcABC123!]{24}$/);assert.throws(()=>L.randomPassword(2,'ab'))});
+test('timestamps',()=>{assert.equal(L.convertTimestamp('0','seconds'),'1970-01-01T00:00:00.000Z');assert.match(L.convertTimestamp('1970-01-01T00:00:00Z','date'),/Unix seconds: 0/);assert.throws(()=>L.convertTimestamp('oops','seconds'))});
+test('webhook signature verification',()=>{const raw='{"event":"payment.captured"}';const sig=createHmac('sha256','secret').update(raw).digest('hex');assert.equal(verifyWebhook(raw,sig,'secret'),true);assert.equal(verifyWebhook(raw+' ',sig,'secret'),false);assert.equal(verifyWebhook(raw,'bad','secret'),false)});
+test('paid listing is not download enabled',()=>{assert.ok(products.filter(p=>p.price>0).every(p=>p.file===null))});

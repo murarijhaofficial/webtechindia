@@ -1,0 +1,7 @@
+import {services} from '@/lib/catalog';
+import {notFound} from 'next/navigation';
+import Link from 'next/link';
+import {Check,ArrowRight} from 'lucide-react';
+export function generateStaticParams(){return services.map(x=>({slug:x.slug}))}
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const s=services.find(x=>x.slug===slug);return s?{title:s.name,description:s.description,alternates:{canonical:'/services/'+slug}}:{}}
+export default async function Page({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const s=services.find(x=>x.slug===slug);if(!s)notFound();return <><div className="page-head"><div className="container"><div className="breadcrumb"><Link href="/services">Services</Link> / {s.name}</div><h1>{s.name}</h1><p>{s.description}</p></div></div><section className="container section"><div className="content-grid"><div className="panel"><h2>What we can help with</h2>{s.deliverables.map(d=><p className="flex items-center gap-2" key={d}><Check size={18} color="#169960"/>{d}</p>)}<h2 style={{marginTop:24}}>How we work</h2><p>We start with your requirements, confirm scope and a quote, then implement and test your solution. Delivery options and timelines are agreed before work begins.</p></div><aside className="panel"><h2>Start your project</h2><p>Pricing depends on the scope and integrations.</p><Link href="/contact" className="button primary">Request a quote <ArrowRight size={16}/></Link></aside></div></section></>}
